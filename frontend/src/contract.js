@@ -25,14 +25,106 @@ export const ABI = [
       "type": "function"
     },
     {
+      "inputs": [],
+      "name": "batchCount",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "name": "batches",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        },
+        {
+          "internalType": "string",
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "internalType": "string",
+          "name": "sku",
+          "type": "string"
+        },
+        {
+          "internalType": "uint256",
+          "name": "quantity",
+          "type": "uint256"
+        },
+        {
+          "internalType": "enum SupplyChain.Condition",
+          "name": "condition",
+          "type": "uint8"
+        },
+        {
+          "internalType": "string",
+          "name": "conditionNotes",
+          "type": "string"
+        },
+        {
+          "internalType": "address",
+          "name": "currentOwner",
+          "type": "address"
+        },
+        {
+          "internalType": "enum SupplyChain.Status",
+          "name": "status",
+          "type": "uint8"
+        },
+        {
+          "internalType": "bool",
+          "name": "exists",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
       "inputs": [
         {
           "internalType": "string",
           "name": "name",
           "type": "string"
+        },
+        {
+          "internalType": "string",
+          "name": "sku",
+          "type": "string"
+        },
+        {
+          "internalType": "uint256",
+          "name": "quantity",
+          "type": "uint256"
+        },
+        {
+          "internalType": "enum SupplyChain.Condition",
+          "name": "condition",
+          "type": "uint8"
+        },
+        {
+          "internalType": "string",
+          "name": "conditionNotes",
+          "type": "string"
         }
       ],
-      "name": "createProduct",
+      "name": "createBatch",
       "outputs": [],
       "stateMutability": "nonpayable",
       "type": "function"
@@ -41,11 +133,11 @@ export const ABI = [
       "inputs": [
         {
           "internalType": "uint256",
-          "name": "productId",
+          "name": "batchId",
           "type": "uint256"
         }
       ],
-      "name": "getProductHistory",
+      "name": "getBatchHistory",
       "outputs": [
         {
           "components": [
@@ -65,6 +157,16 @@ export const ABI = [
               "type": "uint8"
             },
             {
+              "internalType": "enum SupplyChain.Condition",
+              "name": "condition",
+              "type": "uint8"
+            },
+            {
+              "internalType": "string",
+              "name": "conditionNotes",
+              "type": "string"
+            },
+            {
               "internalType": "uint256",
               "name": "timestamp",
               "type": "uint256"
@@ -73,58 +175,6 @@ export const ABI = [
           "internalType": "struct SupplyChain.History[]",
           "name": "",
           "type": "tuple[]"
-        }
-      ],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [],
-      "name": "productCount",
-      "outputs": [
-        {
-          "internalType": "uint256",
-          "name": "",
-          "type": "uint256"
-        }
-      ],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [
-        {
-          "internalType": "uint256",
-          "name": "",
-          "type": "uint256"
-        }
-      ],
-      "name": "products",
-      "outputs": [
-        {
-          "internalType": "uint256",
-          "name": "id",
-          "type": "uint256"
-        },
-        {
-          "internalType": "string",
-          "name": "name",
-          "type": "string"
-        },
-        {
-          "internalType": "address",
-          "name": "currentOwner",
-          "type": "address"
-        },
-        {
-          "internalType": "enum SupplyChain.Status",
-          "name": "status",
-          "type": "uint8"
-        },
-        {
-          "internalType": "bool",
-          "name": "exists",
-          "type": "bool"
         }
       ],
       "stateMutability": "view",
@@ -153,16 +203,26 @@ export const ABI = [
       "inputs": [
         {
           "internalType": "uint256",
-          "name": "productId",
+          "name": "batchId",
           "type": "uint256"
         },
         {
           "internalType": "address",
           "name": "to",
           "type": "address"
+        },
+        {
+          "internalType": "enum SupplyChain.Condition",
+          "name": "currentCondition",
+          "type": "uint8"
+        },
+        {
+          "internalType": "string",
+          "name": "currentNotes",
+          "type": "string"
         }
       ],
-      "name": "transferProduct",
+      "name": "transferBatch",
       "outputs": [],
       "stateMutability": "nonpayable",
       "type": "function"

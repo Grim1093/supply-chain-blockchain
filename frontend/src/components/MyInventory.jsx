@@ -5,16 +5,15 @@ import { FaBox, FaSync, FaShippingFast, FaCheckCircle, FaHashtag } from "react-i
 import { CONTRACT_ADDRESS, ABI } from "../contract";
 
 function MyInventory({ roleId }) {
-  const [products, setProducts] = useState([]);
+  const [batches, setBatches] = useState([]);
   const [loading, setLoading] = useState(false);
 
   async function fetchInventory() {
     console.log("--- START: Fetching Inventory ---");
     setLoading(true);
     
-    // 🔹 FIX: Use a fixed ID so it doesn't pop up twice
     const toastId = "inventory-fetch"; 
-    toast.loading("Scanning blockchain for your products...", { id: toastId });
+    toast.loading("Scanning blockchain for your batches...", { id: toastId });
     
     try {
       const provider = new ethers.BrowserProvider(window.ethereum);
@@ -23,29 +22,28 @@ function MyInventory({ roleId }) {
       const contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, provider);
 
       // 1. Get Total Count
-      const count = await contract.productCount();
-      console.log("Total products on chain:", count.toString());
+      const count = await contract.batchCount();
+      console.log("Total batches on chain:", count.toString());
 
       const myItems = [];
 
       // 2. Loop and Filter
       for (let i = 1; i <= count; i++) {
-        const p = await contract.products(i);
+        const b = await contract.batches(i);
         
         // Check ownership
-        if (p.currentOwner.toLowerCase() === userAddress.toLowerCase()) {
+        if (b.currentOwner.toLowerCase() === userAddress.toLowerCase()) {
            myItems.push({
-             id: p.id.toString(),
-             name: p.name,
-             status: p.status.toString()
+             id: b.id.toString(),
+             name: b.name,
+             status: b.status.toString()
            });
         }
       }
 
-      setProducts(myItems);
+      setBatches(myItems);
       console.log("Found items:", myItems.length);
       
-      // Update the existing toast
       toast.success(`Found ${myItems.length} items`, { id: toastId });
 
     } catch (err) {
@@ -83,12 +81,12 @@ function MyInventory({ roleId }) {
       </div>
 
       <div className="inventory-grid">
-        {products.length === 0 && !loading ? (
+        {batches.length === 0 && !loading ? (
           <div style={{ textAlign: "center", padding: "20px", color: "#64748b" }}>
-            No products found in your wallet.
+            No batches found in your wallet.
           </div>
         ) : (
-          products.map((item) => (
+          batches.map((item) => (
             <div key={item.id} className="inventory-item">
               <div className="item-header">
                 <span className="item-id"><FaHashtag /> {item.id}</span>

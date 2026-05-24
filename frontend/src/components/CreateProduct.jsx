@@ -7,26 +7,29 @@ import { playSuccess, playError } from "../utils/audio";
 
 function CreateProduct() {
   const [name, setName] = useState("");
-  const [lastCreated, setLastCreated] = useState(null); // 🔹 Stores the new product details
+  const [sku, setSku] = useState("");
+  const [quantity, setQuantity] = useState("");
+  const [condition, setCondition] = useState("0"); // 0 = Excellent
+  const [conditionNotes, setConditionNotes] = useState("");
+  
+  const [lastCreated, setLastCreated] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
 
   async function create() {
-    console.log("--- START: Create Product Process ---");
+    console.log("--- START: Create Batch Process ---");
+    toast("Validating inputs...", { icon: "ℹ️" });
 
-    // 1. Validation
-    if (!name.trim()) {
-      console.error("Step 1 Failed: Name is empty");
-      toast.error("Product name cannot be empty");
+    if (!name.trim() || !sku.trim() || !quantity) {
+      console.error("Step 1 Failed: Missing required fields");
+      toast.error("Name, SKU, and Quantity are required.");
       return;
     }
-    console.log("Step 1: Validation passed. Name:", name);
+    console.log("Step 1: Validation passed.", { name, sku, quantity, condition, conditionNotes });
 
     setIsCreating(true);
-    // 2. Loading Toast
-    const toastId = toast.loading("Creating product on blockchain...");
+    const toastId = toast.loading("Connecting to blockchain...");
 
     try {
-      // Setup Provider
       console.log("Step 2: Initializing Provider...");
       const provider = new ethers.BrowserProvider(window.ethereum);
       
@@ -37,39 +40,41 @@ function CreateProduct() {
       const contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
       console.log("Step 4: Contract initialized.");
 
-      // Check Role
-      const userRole = await contract.roles(userAddress);
-      if (userRole.toString() !== "1") {
-        console.warn("FAILURE RISK: User is NOT a Manufacturer.");
-      }
-
-      // Send Transaction
-      console.log("Step 6: Sending createProduct transaction...");
-      const tx = await contract.createProduct(name);
-      console.log("Step 6 Success: Transaction sent. Hash:", tx.hash);
-
-      // Wait for Receipt
-      console.log("Step 7: Waiting for confirmation...");
-      const receipt = await tx.wait(); 
-      console.log("Step 7 Result: Transaction mined in block:", receipt.blockNumber);
+      toast.loading("Awaiting wallet confirmation...", { id: toastId });
+      console.log("Step 5: Sending createBatch transaction...");
       
+      // Contract mapping: name, sku, quantity, condition Enum, conditionNotes
+      const tx = await contract.createBatch(
+        name, 
+        sku, 
+        Number(quantity), 
+        Number(condition), 
+        conditionNotes
+      );
+      
+      console.log("Step 5 Success: Tx sent. Hash:", tx.hash);
+      toast.loading(`Transaction sent! Waiting for block confirmation...`, { id: toastId });
 
-      // Fetch new ID
-      const id = await contract.productCount();
-      console.log("Step 8: Fetched new Product ID:", id.toString());
+      console.log("Step 6: Waiting for confirmation...");
+      const receipt = await tx.wait(); 
+      console.log("Step 6 Result: Transaction mined in block:", receipt.blockNumber);
+
+      const id = await contract.batchCount();
+      console.log("Step 7: Fetched new Batch ID:", id.toString());
       playSuccess(); 
       
-      // Success Message
-      toast.success(`Product Created! ID: ${id.toString()}`, { id: toastId });
+      toast.success(`Batch Minted! ID: ${id.toString()}`, { id: toastId });
 
-      // 🔹 UPDATE DASHBOARD STATE
       setLastCreated({
         id: id.toString(),
         name: name,
+        sku: sku,
+        quantity: quantity,
         hash: tx.hash
       });
 
-      setName("");
+      // Reset form
+      setName(""); setSku(""); setQuantity(""); setConditionNotes(""); setCondition("0");
       console.log("--- END: Success ---");
 
     } catch (err) {
@@ -88,52 +93,104 @@ function CreateProduct() {
          <FaBoxOpen /> Manufacturer Console
       </div>
 
-      {/* 🔹 INPUT AREA */}
-      <div style={{ background: "rgba(15, 23, 42, 0.6)", padding: "20px", borderRadius: "12px", border: "1px solid #334155" }}>
-        <h4 style={{ color: "#94a3b8", marginTop: 0 }}>New Production Run</h4>
+      <div style={{ 
+        background: "rgba(15, 23, 42, 0.6)", 
+        padding: "20px", 
+        borderRadius: "12px", 
+        border: "1px solid #334155" }}>
+        <h4 style={{ color: "#94a3b8", marginTop: 0 }}>New Batch Run</h4>
         
-        <div className="input-group">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <input
-            placeholder="Enter Product Name (e.g. Nike Air Jordan)"
+            placeholder="Batch Name (e.g. iPhone 15 Pro)"
             value={name}
             onChange={(e) => setName(e.target.value)}
             disabled={isCreating}
+            style={{ width: "100%", padding: "10px", borderRadius: "6px" }}
           />
+          <div style={{ display: "flex", gap: "10px" }}>
+            <input
+              placeholder="SKU"
+              value={sku}
+              onChange={(e) => setSku(e.target.value)}
+              disabled={isCreating}
+              style={{ flex: 1, padding: "10px", borderRadius: "6px" }}
+            />
+             <input
+              type="number"
+              placeholder="Quantity"
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+              disabled={isCreating}
+              style={{ flex: 1, padding: "10px", borderRadius: "6px" }}
+            />
+          </div>
+          
+          {/* 🔹 FIXED: Condition & Notes Layout using CSS Grid */}
+          <div style={{ display: "grid", gridTemplateColumns: "130px 1fr", gap: "10px", width: "100%" }}>
+            <select 
+                value={condition} 
+                onChange={(e) => setCondition(e.target.value)}
+                disabled={isCreating}
+                style={{ 
+                  padding: "10px", 
+                  borderRadius: "6px", 
+                  background: "#1e293b", 
+                  color: "#fff", 
+                  border: "1px solid #475569",
+                  width: "100%"
+                }}
+            >
+                <option value="0">Excellent</option>
+                <option value="1">Good</option>
+                <option value="2">Fair</option>
+                <option value="3">Damaged</option>
+            </select>
+            <input
+              placeholder="Condition Notes (Optional)"
+              value={conditionNotes}
+              onChange={(e) => setConditionNotes(e.target.value)}
+              disabled={isCreating}
+              style={{ 
+                padding: "10px", 
+                borderRadius: "6px", 
+                width: "100%",
+                border: "1px solid #334155",
+                background: "#1e293b",
+                boxSizing: "border-box"
+              }}
+            />
+          </div>
+
           <button 
             onClick={create} 
             disabled={isCreating}
-            style={{ minWidth: "120px", background: isCreating ? "#475569" : "#2563eb" }}
+            style={{ marginTop: "10px", padding: "12px", background: isCreating ? "#475569" : "#2563eb", borderRadius: "6px", color: "white", cursor: "pointer" }}
           >
-            {isCreating ? "Minting..." : <><FaPlus style={{ marginRight: "8px"}}/> Create</>}
+            {isCreating ? "Minting Batch..." : <><FaPlus style={{ marginRight: "8px"}}/> Create Batch</>}
           </button>
         </div>
       </div>
 
-      {/* 🔹 RECENT ACTIVITY "TICKET" (Only shows after creation) */}
       {lastCreated && (
         <div style={{ marginTop: "20px", animation: "fadeIn 0.5s ease-out" }}>
           <div className="section-header" style={{ color: "#22c55e", fontSize: "0.9rem" }}>
             <FaClipboardCheck /> Recent Output
           </div>
           
-          <div style={{ 
-            background: "linear-gradient(145deg, #064e3b 0%, #065f46 100%)", 
-            border: "1px solid #10b981", 
-            borderRadius: "12px", 
-            padding: "16px",
-            position: "relative",
-            overflow: "hidden"
-          }}>
-            {/* Background Decor */}
+          <div style={{ background: "linear-gradient(145deg, #064e3b 0%, #065f46 100%)", border: "1px solid #10b981", borderRadius: "12px", padding: "16px", position: "relative", overflow: "hidden" }}>
             <FaFingerprint style={{ position: "absolute", right: "-10px", bottom: "-20px", fontSize: "100px", opacity: "0.1", color: "#fff" }} />
             
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-              <span style={{ color: "#a7f3d0", fontSize: "0.9rem", textTransform: "uppercase", letterSpacing: "1px" }}>Product ID</span>
+              <span style={{ color: "#a7f3d0", fontSize: "0.9rem", textTransform: "uppercase", letterSpacing: "1px" }}>Batch ID</span>
               <span style={{ background: "rgba(0,0,0,0.3)", padding: "4px 8px", borderRadius: "4px", color: "#fff", fontFamily: "monospace" }}>#{lastCreated.id}</span>
             </div>
             
-            <div style={{ fontSize: "1.5rem", fontWeight: "700", color: "#fff", marginBottom: "8px" }}>
+            <div style={{ fontSize: "1.5rem", fontWeight: "700", color: "#fff", marginBottom: "4px" }}>
               {lastCreated.name}
+            </div>
+            <div style={{ fontSize: "0.9rem", color: "#d1fae5", marginBottom: "8px" }}>
+              SKU: {lastCreated.sku} | Qty: {lastCreated.quantity}
             </div>
 
             <div style={{ fontSize: "0.8rem", color: "#6ee7b7", wordBreak: "break-all" }}>

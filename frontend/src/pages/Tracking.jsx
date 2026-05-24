@@ -1,38 +1,19 @@
 import React from "react";
-import Tilt from "react-parallax-tilt";
-import { FaSearch } from "react-icons/fa";
-import ProductHistory from "../components/ProductHistory";
+// 🔹 Import the upgraded component we built in Phase 1. 
+// We use 'as TrackingComponent' so it doesn't collide with the page name.
+import TrackingComponent from "../components/Tracking";
 
 const Tracking = () => {
   React.useEffect(() => {
-    console.log("📍 Tracking Page Loaded");
+    console.log("📍 Tracking Route Wrapper Loaded");
   }, []);
 
-  const tiltOptions = {
-    tiltMaxAngleX: 5,
-    tiltMaxAngleY: 5,
-    scale: 1.0,
-    transitionSpeed: 2500,
-    glareEnable: true,
-    glareColor: "#22c55e",
-    glareMaxOpacity: 0.1,
-    glarePosition: "bottom",
-    glareBorderRadius: "12px"
-  };
-
   return (
-    <div className="page-container">
-      <div className="section section-card">
-        <div className="section-header verify-header">
-          <FaSearch /> Product Verification
-        </div>
-        <Tilt {...tiltOptions}>
-          <div className="card hover-card border-verify" style={{ minHeight: "100%" }}>
-            <ProductHistory />
-          </div>
-        </Tilt>
-      </div>
-    </div>
+    // 🔹 We remove the Tilt cards and extra sections here because our new 
+    // TrackingComponent handles all its own layout, styling, and headers!
+    <React.Fragment>
+      <TrackingComponent />
+    </React.Fragment>
   );
 };
 

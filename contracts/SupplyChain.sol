@@ -5,10 +5,15 @@ contract SupplyChain {
 
     enum Role { None, Manufacturer, Distributor, Retailer }
     enum Status { Created, InTransit, Delivered }
+    enum Condition { Excellent, Good, Fair, Damaged }
 
-    struct Product {
+    struct Batch {
         uint256 id;
         string name;
+        string sku;
+        uint256 quantity;
+        Condition condition;
+        string conditionNotes;
         address currentOwner;
         Status status;
         bool exists;
@@ -18,13 +23,15 @@ contract SupplyChain {
         address handler;
         Role role;
         Status status;
+        Condition condition;
+        string conditionNotes;
         uint256 timestamp;
     }
 
-    uint256 public productCount;
+    uint256 public batchCount;
 
-    mapping(uint256 => Product) public products;
-    mapping(uint256 => History[]) private productHistory;
+    mapping(uint256 => Batch) public batches;
+    mapping(uint256 => History[]) private batchHistory;
     mapping(address => Role) public roles;
 
     modifier onlyRole(Role _role) {
@@ -32,15 +39,15 @@ contract SupplyChain {
         _;
     }
 
-    modifier productExists(uint256 productId) {
-        require(products[productId].exists, "Product does not exist");
+    modifier batchExists(uint256 batchId) {
+        require(batches[batchId].exists, "Batch does not exist");
         _;
     }
 
-    modifier onlyOwner(uint256 productId) {
+    modifier onlyOwner(uint256 batchId) {
         require(
-            products[productId].currentOwner == msg.sender,
-            "Not product owner"
+            batches[batchId].currentOwner == msg.sender,
+            "Not batch owner"
         );
         _;
     }
@@ -55,41 +62,55 @@ contract SupplyChain {
         roles[user] = role;
     }
 
-    // ---------------- PRODUCT CREATION ----------------
+    // ---------------- BATCH CREATION ----------------
 
-    function createProduct(string memory name)
+    function createBatch(
+        string memory name, 
+        string memory sku, 
+        uint256 quantity, 
+        Condition condition,
+        string memory conditionNotes
+    )
         external
         onlyRole(Role.Manufacturer)
     {
-        productCount++;
+        batchCount++;
 
-        products[productCount] = Product({
-            id: productCount,
+        batches[batchCount] = Batch({
+            id: batchCount,
             name: name,
+            sku: sku,
+            quantity: quantity,
+            condition: condition,
+            conditionNotes: conditionNotes,
             currentOwner: msg.sender,
             status: Status.Created,
             exists: true
         });
 
-        productHistory[productCount].push(
+        batchHistory[batchCount].push(
             History({
                 handler: msg.sender,
                 role: Role.Manufacturer,
                 status: Status.Created,
+                condition: condition,
+                conditionNotes: conditionNotes,
                 timestamp: block.timestamp
             })
         );
     }
 
-    // ---------------- PRODUCT TRANSFER ----------------
+    // ---------------- BATCH TRANSFER ----------------
 
-    function transferProduct(
-        uint256 productId,
-        address to
+    function transferBatch(
+        uint256 batchId,
+        address to,
+        Condition currentCondition,
+        string memory currentNotes
     )
         external
-        productExists(productId)
-        onlyOwner(productId)
+        batchExists(batchId)
+        onlyOwner(batchId)
     {
         Role senderRole = roles[msg.sender];
         Role receiverRole = roles[to];
@@ -100,34 +121,37 @@ contract SupplyChain {
             "Invalid supply chain transfer"
         );
 
-        products[productId].currentOwner = to;
+        batches[batchId].currentOwner = to;
+        batches[batchId].condition = currentCondition; 
+        batches[batchId].conditionNotes = currentNotes; 
 
-        // 🔹 FIX: Determine status based on who is receiving it
         Status newStatus = Status.InTransit; 
         if (receiverRole == Role.Retailer) {
-            newStatus = Status.Delivered; // Mark as Delivered if reaching Retailer
+            newStatus = Status.Delivered; 
         }
 
-        products[productId].status = newStatus;
+        batches[batchId].status = newStatus;
 
-        productHistory[productId].push(
+        batchHistory[batchId].push(
             History({
                 handler: to,
                 role: receiverRole,
-                status: newStatus, // Use the dynamic status here
+                status: newStatus, 
+                condition: currentCondition,
+                conditionNotes: currentNotes,
                 timestamp: block.timestamp
             })
         );
     }
 
-    // ---------------- VIEW PRODUCT HISTORY ----------------
+    // ---------------- VIEW BATCH HISTORY ----------------
 
-    function getProductHistory(uint256 productId)
+    function getBatchHistory(uint256 batchId)
         external
         view
-        productExists(productId)
+        batchExists(batchId)
         returns (History[] memory)
     {
-        return productHistory[productId];
+        return batchHistory[batchId];
     }
 }

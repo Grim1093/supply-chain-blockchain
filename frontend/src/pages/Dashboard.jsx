@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import Tilt from "react-parallax-tilt";
 import { FaExchangeAlt, FaQrcode, FaBoxOpen } from "react-icons/fa";
-import QRCode from "react-qr-code"; // 🔹 Import QR Library
+import QRCode from "react-qr-code"; 
 
 // Components
 import CreateProduct from "../components/CreateProduct";
@@ -11,7 +11,6 @@ import MyInventory from "../components/MyInventory";
 import "../styles/app.css";
 
 const Dashboard = ({ roleId }) => {
-  // 🔹 State for QR Generator
   const [qrId, setQrId] = useState("");
 
   React.useEffect(() => {
@@ -19,7 +18,7 @@ const Dashboard = ({ roleId }) => {
   }, [roleId]);
 
   const tiltOptions = {
-    tiltMaxAngleX: 3, // Reduced slightly for better usability with forms
+    tiltMaxAngleX: 3, 
     tiltMaxAngleY: 3,
     scale: 1.01,
     transitionSpeed: 2500,
@@ -35,7 +34,6 @@ const Dashboard = ({ roleId }) => {
         {roleId === 1 ? "Manufacturer Console" : "Logistics Hub"}
       </h1>
 
-      {/* 🔹 GRID LAYOUT: Actions (Left) | QR Tool (Right) */}
       <div className="dashboard-grid">
         
         {/* LEFT COLUMN: ACTIONS */}
@@ -48,7 +46,6 @@ const Dashboard = ({ roleId }) => {
             <div className="card hover-card border-action" style={{ height: "100%" }}>
               {roleId === 1 && <CreateProduct />}
               
-              {/* Divider if both exist (Manufacturer view) */}
               {roleId === 1 && <div className="section-divider"></div>}
               
               <TransferProduct />
@@ -71,7 +68,7 @@ const Dashboard = ({ roleId }) => {
                 
                 <input 
                   type="number" 
-                  placeholder="Enter Product ID (e.g. 1)" 
+                  placeholder="Enter Batch ID (e.g. 1)" 
                   value={qrId}
                   onChange={(e) => setQrId(e.target.value)}
                   className="input-field"

@@ -6,90 +6,80 @@ import { CONTRACT_ADDRESS, ABI } from "../contract";
 import { playSuccess, playError } from "../utils/audio";
 
 function TransferProduct() {
-  const [productId, setProductId] = useState("");
+  const [batchId, setBatchId] = useState("");
   const [to, setTo] = useState("");
+  const [condition, setCondition] = useState("0");
+  const [conditionNotes, setConditionNotes] = useState("");
+  
   const [isTransferring, setIsTransferring] = useState(false);
-  const [lastTransfer, setLastTransfer] = useState(null); // 🔹 Stores receipt
+  const [lastTransfer, setLastTransfer] = useState(null); 
 
   async function transfer() {
-    console.log("--- START: Transfer Product Process ---");
+    console.log("--- START: Transfer Batch Process ---");
+    toast("Validating parameters...", { icon: "ℹ️" });
 
-    // 1. Validation
-    if (!productId || !to) {
+    if (!batchId || !to) {
       console.error("Step 1 Failed: Missing fields.");
-      toast.error("All fields are required");
+      toast.error("Batch ID and Receiver Address are required");
       return;
     }
 
-    if (isNaN(productId) || Number(productId) <= 0) {
-      console.error("Step 1 Failed: Invalid Product ID:", productId);
-      toast.error("Product ID must be a valid number");
+    if (isNaN(batchId) || Number(batchId) <= 0) {
+      toast.error("Batch ID must be a valid number");
       return;
     }
 
     if (!ethers.isAddress(to)) {
-      console.error("Step 1 Failed: Invalid Receiver Address:", to);
       toast.error("Invalid receiver address");
       return;
     }
-    console.log("Step 1: Validation passed. ID:", productId, "Receiver:", to);
+    console.log("Step 1: Validation passed.", { batchId, to, condition, conditionNotes });
 
     setIsTransferring(true);
-    // 2. Loading Toast
-    const toastId = toast.loading("Initiating Transfer...");
+    const toastId = toast.loading("Connecting to Network...");
 
     try {
-      // Setup Provider
       console.log("Step 2: Initializing Provider...");
       const provider = new ethers.BrowserProvider(window.ethereum);
-      
       const signer = await provider.getSigner();
       const userAddress = await signer.getAddress();
-      console.log("Step 3: Signer obtained:", userAddress);
-
+      
       const contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
-      console.log("Step 4: Contract initialized.");
 
-      // 🛑 PRE-CHECK: Ownership
-      console.log("Step 5: Verifying ownership...");
+      console.log("Step 3: Verifying ownership...");
       try {
-        const product = await contract.products(productId);
-        const currentOwner = product.currentOwner;
-        
-        if (currentOwner.toLowerCase() !== userAddress.toLowerCase()) {
+        const batch = await contract.batches(batchId);
+        if (batch.currentOwner.toLowerCase() !== userAddress.toLowerCase()) {
           console.warn("⚠️ FAILURE RISK: You are NOT the owner.");
-          toast.error("You do not own this product!", { id: toastId });
+          toast.error("You do not own this batch!", { id: toastId });
           setIsTransferring(false);
           return;
         }
       } catch (e) {
-        console.warn("Step 5 Warning: Could not fetch product details. Proceeding...");
+        console.warn("Step 3 Warning: Could not fetch batch details. Proceeding to tx...");
       }
 
-      // Send Transaction
-      console.log("Step 6: Sending transferProduct transaction...");
-      const tx = await contract.transferProduct(productId, to);
-      console.log("Step 6 Success: Transaction sent. Hash:", tx.hash);
+      toast.loading("Awaiting wallet confirmation...", { id: toastId });
+      console.log("Step 4: Sending transferBatch transaction...");
+      const tx = await contract.transferBatch(batchId, to, Number(condition), conditionNotes);
+      
+      console.log("Step 4 Success: Transaction sent. Hash:", tx.hash);
+      toast.loading("Transaction sent! Waiting for confirmation...", { id: toastId });
 
-      // Wait for Receipt
-      console.log("Step 7: Waiting for confirmation...");
+      console.log("Step 5: Waiting for confirmation...");
       await tx.wait(); 
-      console.log("Step 7 Success: Transfer confirmed.");
+      console.log("Step 5 Success: Transfer confirmed.");
 
       playSuccess();
-
-      // 3. Success
       toast.success("Transfer Successful!", { id: toastId });
       
-      // 🔹 UPDATE DASHBOARD STATE
       setLastTransfer({
-        id: productId,
+        id: batchId,
         to: to,
         hash: tx.hash
       });
 
-      setProductId("");
-      setTo("");
+      setBatchId(""); setTo(""); setConditionNotes(""); setCondition("0");
       console.log("--- END: Success ---");
 
     } catch (err) {
@@ -108,7 +98,6 @@ function TransferProduct() {
          <FaShippingFast /> Logistics Hub
       </div>
 
-      {/* 🔹 INPUT AREA */}
       <div style={{ background: "rgba(15, 23, 42, 0.6)", padding: "20px", borderRadius: "12px", border: "1px solid #334155" }}>
         <h4 style={{ color: "#94a3b8", marginTop: 0 }}>Transfer Ownership</h4>
         
@@ -117,11 +106,11 @@ function TransferProduct() {
             <div style={{ position: 'relative', flex: 1 }}>
               <FaReceipt style={{ position: 'absolute', top: '12px', left: '12px', color: '#64748b' }} />
               <input
-                placeholder="Product ID"
-                value={productId}
-                onChange={(e) => setProductId(e.target.value)}
+                placeholder="Batch ID"
+                value={batchId}
+                onChange={(e) => setBatchId(e.target.value)}
                 disabled={isTransferring}
-                style={{ paddingLeft: '36px', marginBottom: 0 }}
+                style={{ paddingLeft: '36px', marginBottom: 0, width: "100%" }}
               />
             </div>
           </div>
@@ -134,48 +123,69 @@ function TransferProduct() {
                 value={to}
                 onChange={(e) => setTo(e.target.value)}
                 disabled={isTransferring}
-                style={{ paddingLeft: '36px', marginBottom: 0 }}
+                style={{ paddingLeft: '36px', marginBottom: 0, width: "100%" }}
               />
             </div>
+          </div>
+
+          <h5 style={{ color: "#64748b", margin: "10px 0 0 0" }}>Assess Condition Before Handoff:</h5>
+          {/* 🔹 FIXED: Condition & Notes Layout using CSS Grid */}
+          <div style={{ display: "grid", gridTemplateColumns: "130px 1fr", gap: "10px", width: "100%" }}>
+            <select 
+                value={condition} 
+                onChange={(e) => setCondition(e.target.value)}
+                disabled={isTransferring}
+                style={{ 
+                  padding: "10px", 
+                  borderRadius: "6px", 
+                  background: "#1e293b", 
+                  color: "#fff", 
+                  border: "1px solid #475569",
+                  width: "100%"
+                }}
+            >
+                <option value="0">Excellent</option>
+                <option value="1">Good</option>
+                <option value="2">Fair</option>
+                <option value="3">Damaged</option>
+            </select>
+            <input
+              placeholder="Notes (e.g. Water damage on pallet)"
+              value={conditionNotes}
+              onChange={(e) => setConditionNotes(e.target.value)}
+              disabled={isTransferring}
+              style={{ 
+                padding: "10px", 
+                borderRadius: "6px", 
+                width: "100%",
+                border: "1px solid #334155",
+                background: "#1e293b",
+                boxSizing: "border-box"
+              }}
+            />
           </div>
 
           <button 
             onClick={transfer} 
             disabled={isTransferring}
-            style={{ 
-              marginTop: '10px',
-              background: isTransferring ? "#475569" : "#3b82f6",
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              gap: '8px'
-            }}
+            style={{ marginTop: '10px', background: isTransferring ? "#475569" : "#3b82f6", display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', padding: "12px", borderRadius: "6px", color: "white", cursor: "pointer" }}
           >
-             {isTransferring ? "Processing..." : <><FaPaperPlane /> Transfer Asset</>}
+             {isTransferring ? "Processing..." : <><FaPaperPlane /> Transfer Batch</>}
           </button>
         </div>
       </div>
 
-      {/* 🔹 SHIPPING MANIFEST (Only shows after success) */}
       {lastTransfer && (
         <div style={{ marginTop: "20px", animation: "fadeIn 0.5s ease-out" }}>
           <div className="section-header" style={{ color: "#3b82f6", fontSize: "0.9rem" }}>
             <FaExchangeAlt /> Transfer Receipt
           </div>
           
-          <div style={{ 
-            background: "linear-gradient(145deg, #1e3a8a 0%, #172554 100%)", 
-            border: "1px solid #3b82f6", 
-            borderRadius: "12px", 
-            padding: "16px",
-            position: "relative",
-            overflow: "hidden"
-          }}>
-             {/* Background Decor */}
+          <div style={{ background: "linear-gradient(145deg, #1e3a8a 0%, #172554 100%)", border: "1px solid #3b82f6", borderRadius: "12px", padding: "16px", position: "relative", overflow: "hidden" }}>
              <FaShippingFast style={{ position: "absolute", right: "-10px", bottom: "-20px", fontSize: "100px", opacity: "0.1", color: "#fff" }} />
 
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-              <span style={{ color: "#93c5fd", fontSize: "0.9rem", textTransform: "uppercase" }}>Asset ID</span>
+              <span style={{ color: "#93c5fd", fontSize: "0.9rem", textTransform: "uppercase" }}>Batch ID</span>
               <span style={{ background: "rgba(0,0,0,0.3)", padding: "4px 8px", borderRadius: "4px", color: "#fff", fontFamily: "monospace" }}>#{lastTransfer.id}</span>
             </div>
 
