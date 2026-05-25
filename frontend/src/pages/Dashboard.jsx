@@ -4,8 +4,9 @@ import { FaExchangeAlt, FaQrcode, FaBoxOpen } from "react-icons/fa";
 import QRCode from "react-qr-code"; 
 
 // Components
-import CreateProduct from "../components/CreateProduct";
-import TransferProduct from "../components/TransferProduct";
+import CreateBatch from "../components/CreateBatch";
+import CreateShipment from "../components/CreateShipment";
+import TransferShipment from "../components/TransferShipment";
 import MyInventory from "../components/MyInventory";
 
 import "../styles/app.css";
@@ -18,9 +19,9 @@ const Dashboard = ({ roleId }) => {
   }, [roleId]);
 
   const tiltOptions = {
-    tiltMaxAngleX: 3, 
-    tiltMaxAngleY: 3,
-    scale: 1.01,
+    tiltMaxAngleX: 2, 
+    tiltMaxAngleY: 2,
+    scale: 1.0,
     transitionSpeed: 2500,
     glareEnable: true,
     glareMaxOpacity: 0.1,
@@ -39,16 +40,24 @@ const Dashboard = ({ roleId }) => {
         {/* LEFT COLUMN: ACTIONS */}
         <div className="action-section">
           <div className="section-header action-header" style={{ marginBottom: "10px", color: "#38bdf8" }}>
-            <FaExchangeAlt /> Actions
+            <FaExchangeAlt /> Terminal Actions
           </div>
 
           <Tilt {...tiltOptions} glareColor="#3b82f6">
             <div className="card hover-card border-action" style={{ height: "100%" }}>
-              {roleId === 1 && <CreateProduct />}
               
-              {roleId === 1 && <div className="section-divider"></div>}
+              {/* Manufacturer Specific Operations */}
+              {roleId === 1 && (
+                <>
+                  <CreateBatch />
+                  <div className="section-divider"></div>
+                  <CreateShipment />
+                  <div className="section-divider"></div>
+                </>
+              )}
               
-              <TransferProduct />
+              {/* Universal Operation (Custody Transfer) */}
+              <TransferShipment />
             </div>
           </Tilt>
         </div>
@@ -57,48 +66,36 @@ const Dashboard = ({ roleId }) => {
         {roleId === 1 && (
           <div className="tools-section">
             <div className="section-header" style={{ marginBottom: "10px", color: "#f472b6" }}>
-              <FaQrcode /> Label Generator
+              <FaQrcode /> Waybill Generator
             </div>
 
             <Tilt {...tiltOptions} glareColor="#f472b6">
               <div className="cyber-card" style={{ height: "100%", display: "flex", flexDirection: "column", justifyContent: "center" }}>
                 <p style={{ color: "#94a3b8", fontSize: "0.9rem", marginBottom: "15px" }}>
-                  Generate physical labels for shipment boxes.
+                  Generate physical QR waybills for active Shipments.
                 </p>
                 
                 <input 
                   type="number" 
-                  placeholder="Enter Batch ID (e.g. 1)" 
+                  placeholder="Enter Shipment ID (e.g. 1)" 
                   value={qrId}
                   onChange={(e) => setQrId(e.target.value)}
                   className="input-field"
                   style={{ marginBottom: "20px" }}
                 />
 
-                {/* QR Display Area */}
                 {qrId ? (
                   <div style={{ 
-                    background: "white", 
-                    padding: "16px", 
-                    borderRadius: "8px", 
-                    width: "fit-content", 
-                    margin: "0 auto",
-                    border: "4px solid #fff" 
+                    background: "white", padding: "16px", borderRadius: "8px", 
+                    width: "fit-content", margin: "0 auto", border: "4px solid #fff" 
                   }}>
-                    <QRCode 
-                      value={`${window.location.origin}/track?id=${qrId}`} 
-                      size={140} 
-                    />
+                    <QRCode value={`${window.location.origin}/track?id=${qrId}`} size={140} />
                   </div>
                 ) : (
                   <div style={{ 
-                    height: "140px", 
-                    display: "flex", 
-                    alignItems: "center", 
-                    justifyContent: "center", 
-                    border: "2px dashed #334155", 
-                    borderRadius: "8px",
-                    color: "#475569"
+                    height: "140px", display: "flex", alignItems: "center", 
+                    justifyContent: "center", border: "2px dashed #334155", 
+                    borderRadius: "8px", color: "#475569"
                   }}>
                     <span>Enter ID to Generate</span>
                   </div>
@@ -106,7 +103,7 @@ const Dashboard = ({ roleId }) => {
                 
                 {qrId && (
                   <p style={{ textAlign: "center", marginTop: "15px", fontSize: "0.8rem", color: "#64748b" }}>
-                    Scan with phone to track
+                    Scan with device to track Shipment
                   </p>
                 )}
               </div>
@@ -115,10 +112,10 @@ const Dashboard = ({ roleId }) => {
         )}
       </div>
 
-      {/* 🔹 BOTTOM SECTION: MY INVENTORY */}
+      {/* BOTTOM SECTION: MY INVENTORY */}
       <div style={{ marginTop: "40px" }}>
         <div className="section-header" style={{ marginBottom: "10px", color: "#22c55e" }}>
-          <FaBoxOpen /> Live Inventory
+          <FaBoxOpen /> Custody Inventory
         </div>
         
         <Tilt {...tiltOptions} glareColor="#22c55e">

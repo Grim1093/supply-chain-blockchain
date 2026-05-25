@@ -5,12 +5,12 @@ import { FaBoxOpen, FaPlus, FaFingerprint, FaClipboardCheck } from "react-icons/
 import { CONTRACT_ADDRESS, ABI } from "../contract";
 import { playSuccess, playError } from "../utils/audio";
 
-function CreateProduct() {
+function CreateBatch() {
   const [name, setName] = useState("");
   const [sku, setSku] = useState("");
   const [quantity, setQuantity] = useState("");
-  const [condition, setCondition] = useState("0"); // 0 = Excellent
-  const [conditionNotes, setConditionNotes] = useState("");
+  const [mfgDate, setMfgDate] = useState("");
+  const [expDate, setExpDate] = useState("");
   
   const [lastCreated, setLastCreated] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -19,12 +19,17 @@ function CreateProduct() {
     console.log("--- START: Create Batch Process ---");
     toast("Validating inputs...", { icon: "ℹ️" });
 
-    if (!name.trim() || !sku.trim() || !quantity) {
+    if (!name.trim() || !sku.trim() || !quantity || !mfgDate || !expDate) {
       console.error("Step 1 Failed: Missing required fields");
-      toast.error("Name, SKU, and Quantity are required.");
+      toast.error("All fields including dates are required.");
       return;
     }
-    console.log("Step 1: Validation passed.", { name, sku, quantity, condition, conditionNotes });
+
+    // Convert HTML dates to Unix Timestamps for Solidity
+    const mfgTimestamp = Math.floor(new Date(mfgDate).getTime() / 1000);
+    const expTimestamp = Math.floor(new Date(expDate).getTime() / 1000);
+
+    console.log("Step 1: Validation passed.", { name, sku, quantity, mfgTimestamp, expTimestamp });
 
     setIsCreating(true);
     const toastId = toast.loading("Connecting to blockchain...");
@@ -32,35 +37,29 @@ function CreateProduct() {
     try {
       console.log("Step 2: Initializing Provider...");
       const provider = new ethers.BrowserProvider(window.ethereum);
-      
       const signer = await provider.getSigner();
-      const userAddress = await signer.getAddress();
-      console.log("Step 3: Signer obtained:", userAddress);
-
+      
       const contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
-      console.log("Step 4: Contract initialized.");
 
       toast.loading("Awaiting wallet confirmation...", { id: toastId });
-      console.log("Step 5: Sending createBatch transaction...");
+      console.log("Step 3: Sending createBatch transaction...");
       
-      // Contract mapping: name, sku, quantity, condition Enum, conditionNotes
+      // New Contract mapping: name, sku, quantity, mfgDate, expDate
       const tx = await contract.createBatch(
         name, 
         sku, 
         Number(quantity), 
-        Number(condition), 
-        conditionNotes
+        mfgTimestamp,
+        expTimestamp
       );
       
-      console.log("Step 5 Success: Tx sent. Hash:", tx.hash);
+      console.log("Step 4 Success: Tx sent. Hash:", tx.hash);
       toast.loading(`Transaction sent! Waiting for block confirmation...`, { id: toastId });
 
-      console.log("Step 6: Waiting for confirmation...");
       const receipt = await tx.wait(); 
-      console.log("Step 6 Result: Transaction mined in block:", receipt.blockNumber);
+      console.log("Step 5 Result: Transaction mined in block:", receipt.blockNumber);
 
       const id = await contract.batchCount();
-      console.log("Step 7: Fetched new Batch ID:", id.toString());
       playSuccess(); 
       
       toast.success(`Batch Minted! ID: ${id.toString()}`, { id: toastId });
@@ -74,7 +73,7 @@ function CreateProduct() {
       });
 
       // Reset form
-      setName(""); setSku(""); setQuantity(""); setConditionNotes(""); setCondition("0");
+      setName(""); setSku(""); setQuantity(""); setMfgDate(""); setExpDate("");
       console.log("--- END: Success ---");
 
     } catch (err) {
@@ -93,11 +92,7 @@ function CreateProduct() {
          <FaBoxOpen /> Manufacturer Console
       </div>
 
-      <div style={{ 
-        background: "rgba(15, 23, 42, 0.6)", 
-        padding: "20px", 
-        borderRadius: "12px", 
-        border: "1px solid #334155" }}>
+      <div style={{ background: "rgba(15, 23, 42, 0.6)", padding: "20px", borderRadius: "12px", border: "1px solid #334155" }}>
         <h4 style={{ color: "#94a3b8", marginTop: 0 }}>New Batch Run</h4>
         
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -126,40 +121,27 @@ function CreateProduct() {
             />
           </div>
           
-          {/* 🔹 FIXED: Condition & Notes Layout using CSS Grid */}
-          <div style={{ display: "grid", gridTemplateColumns: "130px 1fr", gap: "10px", width: "100%" }}>
-            <select 
-                value={condition} 
-                onChange={(e) => setCondition(e.target.value)}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", width: "100%" }}>
+            <div>
+              <label style={{ fontSize: "0.8rem", color: "#94a3b8", marginBottom: "4px", display: "block" }}>Manufacture Date</label>
+              <input
+                type="date"
+                value={mfgDate}
+                onChange={(e) => setMfgDate(e.target.value)}
                 disabled={isCreating}
-                style={{ 
-                  padding: "10px", 
-                  borderRadius: "6px", 
-                  background: "#1e293b", 
-                  color: "#fff", 
-                  border: "1px solid #475569",
-                  width: "100%"
-                }}
-            >
-                <option value="0">Excellent</option>
-                <option value="1">Good</option>
-                <option value="2">Fair</option>
-                <option value="3">Damaged</option>
-            </select>
-            <input
-              placeholder="Condition Notes (Optional)"
-              value={conditionNotes}
-              onChange={(e) => setConditionNotes(e.target.value)}
-              disabled={isCreating}
-              style={{ 
-                padding: "10px", 
-                borderRadius: "6px", 
-                width: "100%",
-                border: "1px solid #334155",
-                background: "#1e293b",
-                boxSizing: "border-box"
-              }}
-            />
+                style={{ padding: "10px", borderRadius: "6px", width: "100%", border: "1px solid #334155", background: "#1e293b", color: "#fff", boxSizing: "border-box" }}
+              />
+            </div>
+            <div>
+               <label style={{ fontSize: "0.8rem", color: "#94a3b8", marginBottom: "4px", display: "block" }}>Expiry Date</label>
+               <input
+                type="date"
+                value={expDate}
+                onChange={(e) => setExpDate(e.target.value)}
+                disabled={isCreating}
+                style={{ padding: "10px", borderRadius: "6px", width: "100%", border: "1px solid #334155", background: "#1e293b", color: "#fff", boxSizing: "border-box" }}
+              />
+            </div>
           </div>
 
           <button 
@@ -203,4 +185,4 @@ function CreateProduct() {
   );
 }
 
-export default CreateProduct;
+export default CreateBatch;

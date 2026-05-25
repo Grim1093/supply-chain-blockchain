@@ -1,31 +1,36 @@
 import { useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "react-router-dom"; 
 import { ethers } from "ethers";
-import { FaSearch, FaBox, FaUserTie, FaClipboardList } from "react-icons/fa";
+import { FaSearch, FaBox, FaUserTie, FaClipboardList, FaTruckLoading, FaMapMarkerAlt, FaCubes, FaHashtag } from "react-icons/fa";
 import { CONTRACT_ADDRESS, ABI } from "../contract";
 import "../styles/app.css";
 
 const CONDITIONS = ["Excellent", "Good", "Fair", "Damaged"];
-const STATUSES = ["Created", "InTransit", "Delivered"];
+const STATUSES = [
+  "Created", "Packed", "Picked Up", "In Transit", "Delayed", 
+  "Held For Inspection", "Delivered", "Returned", "Lost", "Damaged"
+];
 
 function Tracking() {
   const [searchId, setSearchId] = useState("");
-  const [batch, setBatch] = useState(null);
+  const [shipment, setShipment] = useState(null);
+  const [batches, setBatches] = useState([]);
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(false);
   
   const [searchParams] = useSearchParams();
 
   useEffect(() => {
-    console.log("🚀 TRACKING V3 (BATCH) LOADED");
+    console.log("🚀 TRACKING V4 (SHIPMENT) LOADED");
   }, []);
 
   const handleTrack = useCallback(async (idToTrack) => {
     if (!idToTrack) return;
     
-    console.log("🔎 Starting Search for Batch ID:", idToTrack);
+    console.log("🔎 Starting Search for Shipment ID:", idToTrack);
     setLoading(true);
-    setBatch(null);
+    setShipment(null);
+    setBatches([]);
     setHistory([]);
 
     try {
@@ -38,28 +43,38 @@ function Tracking() {
       const provider = new ethers.BrowserProvider(window.ethereum);
       const contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, provider);
 
-      console.log("Fetching batch details...");
-      const b = await contract.batches(idToTrack);
+      console.log("Fetching shipment details...");
+      const s = await contract.shipments(idToTrack);
       
-      if (b.id.toString() === "0" || !b.exists) {
-        console.warn("❌ Batch ID not found on chain.");
-        alert("Batch ID not found!");
+      if (s.id.toString() === "0" || !s.exists) {
+        console.warn("❌ Shipment ID not found on chain.");
+        alert("Shipment ID not found!");
         setLoading(false);
         return;
       }
 
-      setBatch({
+      setShipment({
+        id: s.id.toString(),
+        origin: s.origin,
+        destination: s.destination,
+        transportMode: s.transportMode,
+        eta: new Date(Number(s.etaTimestamp) * 1000).toLocaleString(),
+        condition: CONDITIONS[Number(s.condition)],
+        status: STATUSES[Number(s.status)],
+        isDelivered: Number(s.status) === 6 // 6 is Delivered
+      });
+
+      console.log("Fetching nested batches...");
+      const nestedBatches = await contract.getShipmentBatches(idToTrack);
+      setBatches(nestedBatches.map(b => ({
         id: b.id.toString(),
         name: b.name,
         sku: b.sku,
-        quantity: b.quantity.toString(),
-        condition: CONDITIONS[Number(b.condition)],
-        status: STATUSES[Number(b.status)],
-        isDelivered: Number(b.status) === 2
-      });
+        quantity: b.quantity.toString()
+      })));
 
-      console.log("Fetching batch history...");
-      const rawHistory = await contract.getBatchHistory(idToTrack);
+      console.log("Fetching shipment history...");
+      const rawHistory = await contract.getShipmentHistory(idToTrack);
       
       const formattedHistory = rawHistory.map((h) => ({
         timestamp: new Date(Number(h.timestamp) * 1000).toLocaleString(),
@@ -88,54 +103,72 @@ function Tracking() {
 
   return (
     <div className="page-container">
-      <h1 className="page-title">Global Batch Tracking</h1>
+      <h1 className="page-title">Global Shipment Tracking</h1>
 
       <div className="search-bar-container">
         <input 
           type="number" 
-          placeholder="Enter Batch ID..." 
+          placeholder="Enter Shipment ID..." 
           value={searchId}
           onChange={(e) => setSearchId(e.target.value)}
           className="search-input"
         />
         <button className="cyber-btn" onClick={() => handleTrack(searchId)} disabled={loading}>
-          {loading ? "Scanning..." : <><FaSearch /> Trace Batch</>}
+          {loading ? "Scanning..." : <><FaSearch /> Trace Shipment</>}
         </button>
       </div>
 
-      {batch && (
+      {shipment && (
         <div className="tracking-results">
-          {/* Batch Card */}
+          {/* Shipment Card */}
           <div className="product-card" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                 <div className="card-icon"><FaBox /></div>
+                 <div className="card-icon"><FaTruckLoading /></div>
                  <div>
-                   <h3 style={{ margin: 0 }}>{batch.name}</h3>
-                   <p style={{ margin: 0, color: "#94a3b8" }}>Batch #{batch.id}</p>
+                   <h3 style={{ margin: 0 }}>Bound for {shipment.destination}</h3>
+                   <p style={{ margin: 0, color: "#94a3b8" }}>Shipment #{shipment.id} | Origin: {shipment.origin}</p>
                  </div>
                </div>
-               <div className={`status-badge ${batch.isDelivered ? "sold" : "active"}`}>
-                 {batch.status.toUpperCase()}
+               <div className={`status-badge ${shipment.isDelivered ? "sold" : "active"}`}>
+                 {shipment.status.toUpperCase()}
                </div>
             </div>
             
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px", marginTop: "10px", padding: "10px", background: "rgba(0,0,0,0.3)", borderRadius: "8px" }}>
               <div>
-                <span style={{ fontSize: "0.8rem", color: "#64748b" }}>SKU</span>
-                <div style={{ fontWeight: "bold" }}>{batch.sku}</div>
+                <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Transport</span>
+                <div style={{ fontWeight: "bold" }}>{shipment.transportMode}</div>
               </div>
               <div>
-                <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Qty</span>
-                <div style={{ fontWeight: "bold" }}>{batch.quantity}</div>
+                <span style={{ fontSize: "0.8rem", color: "#64748b" }}>ETA</span>
+                <div style={{ fontWeight: "bold" }}>{shipment.eta}</div>
               </div>
               <div>
                 <span style={{ fontSize: "0.8rem", color: "#64748b" }}>Current Condition</span>
-                <div style={{ fontWeight: "bold", color: batch.condition === "Damaged" ? "#ef4444" : "#22c55e" }}>
-                  {batch.condition}
+                <div style={{ fontWeight: "bold", color: shipment.condition === "Damaged" ? "#ef4444" : "#22c55e" }}>
+                  {shipment.condition}
                 </div>
               </div>
             </div>
+
+            {/* Nested Batches in Tracking */}
+            {batches.length > 0 && (
+              <div style={{ marginTop: "10px", padding: "15px", background: "rgba(15, 23, 42, 0.6)", borderRadius: "8px", border: "1px solid #334155" }}>
+                <div style={{ fontSize: "0.9rem", color: "#38bdf8", marginBottom: "10px", display: "flex", alignItems: "center", gap: "6px" }}>
+                  <FaCubes /> Contains {batches.length} Batch(es):
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                  {batches.map(b => (
+                    <div key={b.id} style={{ fontSize: "0.85rem", color: "#cbd5e1", display: "flex", justifyContent: "space-between", padding: "6px", background: "rgba(0,0,0,0.4)", borderRadius: "4px" }}>
+                      <span style={{ display: "flex", alignItems: "center", gap: "6px" }}><FaHashtag style={{ color: "#64748b" }}/> Batch {b.id}: {b.name}</span>
+                      <span>SKU: {b.sku} | Qty: {b.quantity}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
           </div>
 
           {/* Timeline */}
@@ -145,9 +178,7 @@ function Tracking() {
                 <div className="timeline-dot"></div>
                 <div className="timeline-content">
                   <h4>
-                    {event.action === "Created" && "📦 Manufactured"}
-                    {event.action === "InTransit" && "🚚 In Transit"}
-                    {event.action === "Delivered" && "✅ Delivered"}
+                    {event.action}
                   </h4>
                   <p><FaUserTie /> {event.handler}</p>
                   
