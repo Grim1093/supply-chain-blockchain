@@ -15,12 +15,13 @@ import Dashboard from "./pages/Dashboard";
 import AuditorDashboard from "./pages/AuditorDashboard";
 import Tracking from "./pages/Tracking";
 
-import { CONTRACT_ADDRESS, ABI } from "./contract";
+import { CONTRACT_ADDRESS, ABI, GOVERNANCE_ADDRESS, GOVERNANCE_ABI } from "./contract";
 import "./styles/app.css";
 
 function App() {
   const [account, setAccount] = useState(null);
   const [roleId, setRoleId] = useState(0);
+  const [isGovOwner, setIsGovOwner] = useState(false);
   const [isLoading, setIsLoading] = useState(true); 
 
   // 1. INITIALIZATION (Handles Refresh & Persistence)
@@ -41,6 +42,10 @@ function App() {
             const contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, provider);
             const id = await contract.roles(currentAccount);
             setRoleId(Number(id));
+
+            const govContract = new ethers.Contract(GOVERNANCE_ADDRESS, GOVERNANCE_ABI, provider);
+            const ownerStatus = await govContract.isOwner(currentAccount);
+            setIsGovOwner(ownerStatus);
           }
         } catch (error) {
           console.error("Initialization error:", error);
@@ -60,6 +65,7 @@ function App() {
     async function fetchRole() {
       if (!account) {
         setRoleId(0);
+        setIsGovOwner(false);
         return;
       }
       try {
@@ -68,6 +74,10 @@ function App() {
         const id = await contract.roles(account);
         console.log("👤 Account Changed. New Role ID:", Number(id)); 
         setRoleId(Number(id));
+
+        const govContract = new ethers.Contract(GOVERNANCE_ADDRESS, GOVERNANCE_ABI, provider);
+        const ownerStatus = await govContract.isOwner(account);
+        setIsGovOwner(ownerStatus);
       } catch (error) {
         console.error("Error fetching role:", error);
       }
@@ -81,6 +91,7 @@ function App() {
   const logout = () => {
     setAccount(null);
     setRoleId(0);
+    setIsGovOwner(false);
     // 🔹 NEW: Clear the storage flag so refresh doesn't auto-login
     localStorage.removeItem("isConnected");
   };
@@ -120,7 +131,7 @@ function App() {
           }}
         />
 
-        {account && <Navbar roleId={roleId} onLogout={logout} />}
+        {account && <Navbar roleId={roleId} isGovOwner={isGovOwner} onLogout={logout} />}
 
         <div className="main-content">
           <Routes>
@@ -130,13 +141,11 @@ function App() {
               element={<Home account={account} setAccount={setAccount} />} 
             />
 
-            {/* Admin Route - Protected */}
+            {/* Admin Route - Protected by isGovOwner */}
             <Route 
               path="/admin" 
               element={
-                <ProtectedRoute roleId={roleId} allowedRoles={[1]}>
-                  <Admin />
-                </ProtectedRoute>
+                isGovOwner ? <Admin account={account} /> : <div style={{color:'white', padding:'2rem'}}>Unauthorized: Multisig Owners Only</div>
               } 
             />
 

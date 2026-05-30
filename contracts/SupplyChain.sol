@@ -139,6 +139,11 @@ contract SupplyChain {
         roles[user] = Role.None;
     }
 
+    function transferAdmin(address newAdmin) external onlyAdmin {
+        require(newAdmin != address(0), "Invalid admin address");
+        admin = newAdmin;
+    }
+
     // ---------------- MODULE A: FACILITIES ----------------
 
     function registerFacility(string memory name, string memory geoCoords, string memory facilityType) external whenNotPaused {

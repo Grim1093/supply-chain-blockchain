@@ -1,5 +1,6 @@
 import "@nomicfoundation/hardhat-ignition";
-import {configVariable, defineConfig } from "hardhat/config";
+import "@nomicfoundation/hardhat-ethers";
+import { defineConfig } from "hardhat/config";
 import * as dotenv from "dotenv";
 import HardhatIgnitionEthersPlugin from "@nomicfoundation/hardhat-ignition-ethers";
 

@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { FaUserCircle, FaUserShield, FaExchangeAlt, FaSearch, FaSignOutAlt, FaCube } from "react-icons/fa";
 import "../styles/app.css";
 
-const Navbar = ({ roleId, onLogout }) => {
+const Navbar = ({ roleId, isGovOwner, onLogout }) => {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -20,7 +20,6 @@ const Navbar = ({ roleId, onLogout }) => {
       <div 
         className="nav-logo-wrapper" 
         onClick={() => navigate("/")} 
-        // REMOVED: title="Go to Profile"
       >
         <div className="logo-icon">
           <FaCube />
@@ -33,7 +32,7 @@ const Navbar = ({ roleId, onLogout }) => {
           <FaUserCircle /> <span className="nav-text">Profile</span>
         </Link>
 
-        {roleId === 1 && (
+        {isGovOwner && (
           <Link to="/admin" className={isActive("/admin")}>
             <FaUserShield /> <span className="nav-text">Admin</span>
           </Link>
