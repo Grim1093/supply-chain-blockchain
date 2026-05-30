@@ -5,7 +5,7 @@ import { FaShippingFast, FaPaperPlane, FaReceipt, FaExchangeAlt, FaUserTag, FaFi
 import { CONTRACT_ADDRESS, ABI } from "../contract";
 import { playSuccess, playError } from "../utils/audio";
 
-function TransferShipment() {
+function TransferShipment({ onSuccess }) {
   const [shipmentId, setShipmentId] = useState("");
   const [to, setTo] = useState("");
   
@@ -84,6 +84,8 @@ function TransferShipment() {
 
       // Reset form
       setShipmentId(""); setTo(""); setConditionNotes(""); setCondition("0"); setStatus("3"); setComplianceHash("");
+      
+      if (onSuccess) onSuccess();
 
     } catch (err) {
       console.error(err);

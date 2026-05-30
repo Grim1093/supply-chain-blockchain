@@ -5,7 +5,10 @@ import { FaBoxOpen, FaPlus, FaFingerprint, FaClipboardCheck } from "react-icons/
 import { CONTRACT_ADDRESS, ABI } from "../contract";
 import { playSuccess, playError } from "../utils/audio";
 
-function CreateBatch() {
+function CreateBatch({ onSuccess }) {
+  const [batchNumber, setBatchNumber] = useState("");
+  const [lotNumber, setLotNumber] = useState("");
+  const [supplierRef, setSupplierRef] = useState("");
   const [name, setName] = useState("");
   const [sku, setSku] = useState("");
   const [quantity, setQuantity] = useState("");
@@ -19,9 +22,9 @@ function CreateBatch() {
     console.log("--- START: Create Batch Process ---");
     toast("Validating inputs...", { icon: "ℹ️" });
 
-    if (!name.trim() || !sku.trim() || !quantity || !mfgDate || !expDate) {
+    if (!name.trim() || !sku.trim() || !quantity || !mfgDate || !expDate || !batchNumber || !lotNumber) {
       console.error("Step 1 Failed: Missing required fields");
-      toast.error("All fields including dates are required.");
+      toast.error("All core fields (Batch #, Lot #, Dates, etc) are required.");
       return;
     }
 
@@ -44,8 +47,11 @@ function CreateBatch() {
       toast.loading("Awaiting wallet confirmation...", { id: toastId });
       console.log("Step 3: Sending createBatch transaction...");
       
-      // New Contract mapping: name, sku, quantity, mfgDate, expDate
+      // New Contract mapping: batchNumber, lotNumber, supplierReference, name, sku, quantity, mfgDate, expDate
       const tx = await contract.createBatch(
+        batchNumber,
+        lotNumber,
+        supplierRef || "N/A",
         name, 
         sku, 
         Number(quantity), 
@@ -73,8 +79,11 @@ function CreateBatch() {
       });
 
       // Reset form
+      setBatchNumber(""); setLotNumber(""); setSupplierRef("");
       setName(""); setSku(""); setQuantity(""); setMfgDate(""); setExpDate("");
       console.log("--- END: Success ---");
+
+      if (onSuccess) onSuccess();
 
     } catch (err) {
       console.error("--- FAILURE POINT ---");
@@ -96,13 +105,39 @@ function CreateBatch() {
         <h4 style={{ color: "#94a3b8", marginTop: 0 }}>New Batch Run</h4>
         
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <input
-            placeholder="Batch Name (e.g. iPhone 15 Pro)"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            disabled={isCreating}
-            style={{ width: "100%", padding: "10px", borderRadius: "6px" }}
-          />
+          <div style={{ display: "flex", gap: "10px" }}>
+            <input
+              placeholder="Internal Batch # (e.g. B-001)"
+              value={batchNumber}
+              onChange={(e) => setBatchNumber(e.target.value)}
+              disabled={isCreating}
+              style={{ flex: 1, padding: "10px", borderRadius: "6px" }}
+            />
+            <input
+              placeholder="Lot # (e.g. L-2023-A)"
+              value={lotNumber}
+              onChange={(e) => setLotNumber(e.target.value)}
+              disabled={isCreating}
+              style={{ flex: 1, padding: "10px", borderRadius: "6px" }}
+            />
+          </div>
+
+          <div style={{ display: "flex", gap: "10px" }}>
+            <input
+              placeholder="Supplier Ref (Optional)"
+              value={supplierRef}
+              onChange={(e) => setSupplierRef(e.target.value)}
+              disabled={isCreating}
+              style={{ flex: 1, padding: "10px", borderRadius: "6px" }}
+            />
+            <input
+              placeholder="Product Name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              disabled={isCreating}
+              style={{ flex: 2, padding: "10px", borderRadius: "6px" }}
+            />
+          </div>
           <div style={{ display: "flex", gap: "10px" }}>
             <input
               placeholder="SKU"

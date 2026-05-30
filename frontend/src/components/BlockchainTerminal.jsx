@@ -11,7 +11,15 @@ function BlockchainTerminal() {
   const [size, setSize] = useState({ w: 450, h: 300 });
   
   // 🔹 STATE FOR DOCKING
-  const [isDocked, setIsDocked] = useState(false); 
+  const [isDocked, setIsDocked] = useState(() => {
+    const saved = localStorage.getItem("terminalDocked");
+    return saved !== "false";
+  }); 
+
+  // Persist dock state
+  useEffect(() => {
+    localStorage.setItem("terminalDocked", isDocked);
+  }, [isDocked]);
   
   const [isDragging, setIsDragging] = useState(false);
   const [isResizing, setIsResizing] = useState(false);
@@ -79,29 +87,46 @@ function BlockchainTerminal() {
         const provider = new ethers.BrowserProvider(window.ethereum);
         const contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, provider);
         
-        const count = await contract.productCount();
+        const count = await contract.shipmentCount();
         const currentCount = Number(count);
-        const newLogs = [];
+        const fetchedLogs = [];
         const start = Math.max(1, currentCount - 6); 
 
-        for (let i = currentCount; i >= start; i--) {
-          const product = await contract.products(i);
-          const history = await contract.getProductHistory(i);
-          
-          if (history.length > 0) {
-            const latest = history[history.length - 1];
-            let action = "CREATED";
-            if (latest.status.toString() === "1") action = "IN_TRANSIT";
-            if (latest.status.toString() === "2") action = "DELIVERED";
+        const statuses = ["Created", "Packed", "Picked Up", "In Transit", "Delayed", "Held", "Delivered", "Returned", "Lost", "Damaged"];
+        const verifyStatuses = ["Pending", "Verified", "Rejected", "Suspicious"];
 
-            newLogs.push({
+        for (let i = currentCount; i >= start; i--) {
+          const shipment = await contract.shipments(i);
+          const historyFilter = contract.filters.ShipmentUpdate(i);
+          const historyLogs = await contract.queryFilter(historyFilter);
+          const audits = await contract.getShipmentAudits(i);
+          
+          if (historyLogs.length > 0) {
+            const latest = historyLogs[historyLogs.length - 1].args;
+            const action = statuses[Number(latest.status)] || "UPDATE";
+
+            fetchedLogs.push({
+              ts: Number(latest.timestamp),
               time: new Date(Number(latest.timestamp) * 1000).toLocaleTimeString(),
-              msg: `[#${i}] ${product.name} >> ${action} >> ${latest.handler.slice(0,6)}...`
+              msg: `[SHIP-${i}] ${shipment.origin.substring(0,3)}->${shipment.destination.substring(0,3)} >> ${action} >> ${latest.handler.slice(0,6)}...`
+            });
+          }
+
+          if (audits.length > 0) {
+            const latestAudit = audits[audits.length - 1];
+            const vAction = verifyStatuses[Number(latestAudit.status)] || "AUDIT";
+
+            fetchedLogs.push({
+              ts: Number(latestAudit.timestamp),
+              time: new Date(Number(latestAudit.timestamp) * 1000).toLocaleTimeString(),
+              msg: `[SHIP-${i}] AUDIT VERDICT: ${vAction} >> ${latestAudit.auditor.slice(0,6)}...`
             });
           }
         }
-        setLogs(newLogs.reverse());
-      } catch (err) { console.error(err); }
+        
+        fetchedLogs.sort((a, b) => a.ts - b.ts);
+        setLogs(fetchedLogs);
+      } catch (err) { console.error("Terminal Fetch Error:", err); }
     };
     fetchActivity();
     const interval = setInterval(fetchActivity, 5000);

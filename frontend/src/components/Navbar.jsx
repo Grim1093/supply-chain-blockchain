@@ -45,6 +45,12 @@ const Navbar = ({ roleId, onLogout }) => {
           </Link>
         )}
 
+        {roleId === 4 && (
+          <Link to="/auditor" className={isActive("/auditor")}>
+            <FaSearch /> <span className="nav-text">Auditor</span>
+          </Link>
+        )}
+
         <Link to="/track" className={isActive("/track")}>
           <FaSearch /> <span className="nav-text">Track</span>
         </Link>

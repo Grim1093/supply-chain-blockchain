@@ -30,6 +30,7 @@ function AssignRole() {
     if (role === "1") return "Manufacturer";
     if (role === "2") return "Distributor";
     if (role === "3") return "Retailer";
+    if (role === "4") return "Auditor";
     return "Select Role";
   };
 
@@ -144,6 +145,13 @@ function AssignRole() {
             >
               Retailer
               {role === "3" && <FaCheck className="check-icon" />}
+            </div>
+            <div 
+              className={`dropdown-item ${role === "4" ? "selected" : ""}`} 
+              onClick={() => handleSelect("4")}
+            >
+              Auditor
+              {role === "4" && <FaCheck className="check-icon" />}
             </div>
           </div>
         )}

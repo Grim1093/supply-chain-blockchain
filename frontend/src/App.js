@@ -12,6 +12,7 @@ import BlockchainTerminal from "./components/BlockchainTerminal";
 import Home from "./pages/Home";
 import Admin from "./pages/Admin";
 import Dashboard from "./pages/Dashboard";
+import AuditorDashboard from "./pages/AuditorDashboard";
 import Tracking from "./pages/Tracking";
 
 import { CONTRACT_ADDRESS, ABI } from "./contract";
@@ -145,6 +146,16 @@ function App() {
               element={
                 <ProtectedRoute roleId={roleId} allowedRoles={[1, 2]}>
                   <Dashboard roleId={roleId} />
+                </ProtectedRoute>
+              } 
+            />
+
+            {/* Auditor Dashboard Route - Protected */}
+            <Route 
+              path="/auditor" 
+              element={
+                <ProtectedRoute roleId={roleId} allowedRoles={[4]}>
+                  <AuditorDashboard />
                 </ProtectedRoute>
               } 
             />

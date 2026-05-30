@@ -13,6 +13,9 @@ import "../styles/app.css";
 
 const Dashboard = ({ roleId }) => {
   const [qrId, setQrId] = useState("");
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+  const triggerRefresh = () => setRefreshTrigger(prev => prev + 1);
 
   React.useEffect(() => {
     console.log("📍 Dashboard Page Loaded. Current Role ID:", roleId);
@@ -49,15 +52,15 @@ const Dashboard = ({ roleId }) => {
               {/* Manufacturer Specific Operations */}
               {roleId === 1 && (
                 <>
-                  <CreateBatch />
+                  <CreateBatch onSuccess={triggerRefresh} />
                   <div className="section-divider"></div>
-                  <CreateShipment />
+                  <CreateShipment onSuccess={triggerRefresh} />
                   <div className="section-divider"></div>
                 </>
               )}
               
               {/* Universal Operation (Custody Transfer) */}
-              <TransferShipment />
+              <TransferShipment onSuccess={triggerRefresh} />
             </div>
           </Tilt>
         </div>
@@ -120,7 +123,7 @@ const Dashboard = ({ roleId }) => {
         
         <Tilt {...tiltOptions} glareColor="#22c55e">
           <div className="card hover-card" style={{ border: "1px solid rgba(34, 197, 94, 0.3)" }}>
-             <MyInventory roleId={roleId} />
+             <MyInventory roleId={roleId} refreshTrigger={refreshTrigger} />
           </div>
         </Tilt>
       </div>

@@ -7,7 +7,7 @@ import {
 } from "react-icons/fa";
 import { CONTRACT_ADDRESS, ABI } from "../contract";
 
-function MyInventory({ roleId }) {
+function MyInventory({ roleId, refreshTrigger }) {
   const [shipments, setShipments] = useState([]);
   const [unpackedBatches, setUnpackedBatches] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -44,7 +44,9 @@ function MyInventory({ roleId }) {
                id: b.id.toString(),
                name: b.name,
                sku: b.sku,
-               quantity: b.quantity.toString()
+               quantity: b.quantity.toString(),
+               batchNumber: b.batchNumber,
+               lotNumber: b.lotNumber
              }))
            });
         }
@@ -63,7 +65,9 @@ function MyInventory({ roleId }) {
                id: b.id.toString(),
                name: b.name,
                sku: b.sku,
-               quantity: b.quantity.toString()
+               quantity: b.quantity.toString(),
+               batchNumber: b.batchNumber,
+               lotNumber: b.lotNumber
              });
            }
         }
@@ -80,10 +84,10 @@ function MyInventory({ roleId }) {
     }
   }
 
-  // Auto-load on mount
+  // Auto-load on mount and when refreshTrigger changes
   useEffect(() => {
     fetchInventory();
-  }, []);
+  }, [refreshTrigger]);
 
   const getStatusBadge = (status) => {
     switch(status) {

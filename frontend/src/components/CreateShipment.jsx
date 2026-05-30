@@ -5,7 +5,7 @@ import { FaTruckLoading, FaPlus, FaLink, FaClipboardCheck, FaMapMarkerAlt } from
 import { CONTRACT_ADDRESS, ABI } from "../contract";
 import { playSuccess, playError } from "../utils/audio";
 
-function CreateShipment() {
+function CreateShipment({ onSuccess }) {
   const [batchIds, setBatchIds] = useState("");
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState("");
@@ -52,6 +52,7 @@ function CreateShipment() {
         batchArray,
         origin,
         destination,
+        [], // waypointFacilityIds (empty for now)
         transportMode,
         etaTimestamp,
         manifestHash,
@@ -72,6 +73,8 @@ function CreateShipment() {
       // Reset form
       setBatchIds(""); setOrigin(""); setDestination(""); setEtaDate(""); 
       setManifestHash(""); setComplianceHash(""); setConditionNotes("");
+      
+      if (onSuccess) onSuccess();
       
     } catch (err) {
       console.error(err);

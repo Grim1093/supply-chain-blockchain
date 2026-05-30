@@ -4,7 +4,7 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { CONTRACT_ADDRESS, ABI } from "../contract";
 
-const roleText = ["None", "Manufacturer", "Distributor", "Retailer"];
+const roleText = ["None", "Manufacturer", "Distributor", "Retailer", "Auditor"];
 
 function UserRole({ account }) {
   const [role, setRole] = useState("");
